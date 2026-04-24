@@ -8,17 +8,35 @@ import { fileURLToPath } from 'url';
 import { _electron as electron } from 'playwright';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const sessionDir = fs.mkdtempSync('/tmp/wso2itest-');
+
+const sessionName = process.argv[2];
+const appPath = process.argv[3];
+if (!sessionName || !appPath) { console.error('Usage: daemon.mjs <session-name> <app-path> [electron-args...]'); process.exit(1); }
+if (!/^[a-zA-Z0-9_-]+$/.test(sessionName)) { console.error(`invalid session name: "${sessionName}" (allowed: a-z A-Z 0-9 _ -)`); process.exit(1); }
+
+const sessionDir = `/tmp/wso2i-${sessionName}`;
+const portFile = path.join(sessionDir, 'daemon.port');
+const execScript = path.join(sessionDir, 'exec.sh');
+
+// Refuse to start if another daemon with this name is alive
+if (fs.existsSync(portFile)) {
+  const existingPort = fs.readFileSync(portFile, 'utf8').trim();
+  try {
+    execSync(`curl -sf --max-time 2 http://127.0.0.1:${existingPort} --data-binary '"ping"'`, {stdio: 'ignore'});
+    console.error(`daemon "${sessionName}" already running on :${existingPort} (port file: ${portFile})`);
+    process.exit(1);
+  } catch { /* stale port file, continue */ }
+}
+fs.rmSync(sessionDir, {recursive: true, force: true});
+fs.mkdirSync(sessionDir);
+
 const logPath = path.join(sessionDir, 'daemon.log');
 const log = msg => fs.appendFileSync(logPath, `[${new Date().toISOString().slice(11,23)}] ${msg}\n`);
-
-const appPath = process.argv[2];
-if (!appPath) { console.error('Usage: daemon.mjs <app-path> [electron-args...]'); process.exit(1); }
 
 const userDataDir = path.join(sessionDir, 'user-data');
 fs.mkdirSync(userDataDir);
 log(`launching ${appPath}`);
-const app = await electron.launch({ executablePath: appPath, args: [`--user-data-dir=${userDataDir}`, ...process.argv.slice(3)] });
+const app = await electron.launch({ executablePath: appPath, args: [`--user-data-dir=${userDataDir}`, ...process.argv.slice(4)] });
 let window = await app.firstWindow();
 await window.waitForLoadState('domcontentloaded');
 log('window ready');
@@ -80,9 +98,16 @@ http.createServer((req, res) => {
   });
 }).listen(0, '127.0.0.1', function() {
   const { port } = this.address();
+  fs.writeFileSync(portFile, String(port));
+  fs.writeFileSync(execScript, `#!/bin/bash\nexec curl -s --max-time \${TIMEOUT:-600} -X POST http://127.0.0.1:${port} --data-binary @-\n`, {mode: 0o755});
   log(`ready on :${port}`);
-  process.stdout.write('SESSION:' + JSON.stringify({ pid: process.pid, port, dir: sessionDir }) + '\n');
+  const session = JSON.stringify({ name: sessionName, pid: process.pid, port, dir: sessionDir });
+  process.stdout.write('SESSION:' + session + '\n');
+  process.stderr.write('SESSION:' + session + '\n');
 });
 
+const cleanup = () => { try { fs.unlinkSync(portFile); } catch {} try { fs.unlinkSync(execScript); } catch {} };
 app.on('close', () => { log('electron closed — daemon stays alive for debugging'); });
-process.on('SIGTERM', () => { app.close().catch(() => {}); process.exit(0); });
+process.on('exit', cleanup);
+process.on('SIGTERM', () => { cleanup(); app.close().catch(() => {}); process.exit(0); });
+process.on('SIGINT', () => { cleanup(); app.close().catch(() => {}); process.exit(0); });
