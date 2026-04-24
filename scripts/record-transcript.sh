@@ -35,19 +35,18 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Kill old daemon
-OLD_PID=$(grep -o '"pid":[0-9]*' /tmp/daemon.log 2>/dev/null | tail -1 | grep -o '[0-9]*' || true)
-[ -n "$OLD_PID" ] && kill "$OLD_PID" 2>/dev/null || true
 pkill afplay 2>/dev/null || true
 sleep 1
 
 # --- Start daemon ---
 echo "Starting daemon..."
 cd "$TESTBED"
-node daemon.mjs "$APP" > /tmp/daemon.log 2>&1 &
+SESSION_NAME="record-$(date +%s)"
+SESSION_DIR="/tmp/wso2i-$SESSION_NAME"
+node daemon.mjs "$SESSION_NAME" "$APP" &
 DAEMON_PID=$!
-for i in $(seq 1 30); do grep -q "SESSION:" /tmp/daemon.log 2>/dev/null && break; sleep 1; done
-PORT=$(grep -o '"port":[0-9]*' /tmp/daemon.log | tail -1 | grep -o '[0-9]*')
+for i in $(seq 1 30); do [ -f "$SESSION_DIR/daemon.port" ] && break; sleep 1; done
+PORT=$(cat "$SESSION_DIR/daemon.port" 2>/dev/null)
 [ -z "$PORT" ] && echo "Daemon failed to start" && exit 1
 echo "Daemon ready on port $PORT (pid $DAEMON_PID)"
 

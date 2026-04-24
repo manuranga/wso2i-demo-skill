@@ -16,6 +16,7 @@ if (!/^[a-zA-Z0-9_-]+$/.test(sessionName)) { console.error(`invalid session name
 
 const sessionDir = `/tmp/wso2i-${sessionName}`;
 const portFile = path.join(sessionDir, 'daemon.port');
+const pidFile = path.join(sessionDir, 'daemon.pid');
 const execScript = path.join(sessionDir, 'exec.sh');
 
 // Refuse to start if another daemon with this name is alive
@@ -99,15 +100,14 @@ http.createServer((req, res) => {
 }).listen(0, '127.0.0.1', function() {
   const { port } = this.address();
   fs.writeFileSync(portFile, String(port));
+  fs.writeFileSync(pidFile, String(process.pid));
   fs.writeFileSync(execScript, `#!/bin/bash\nexec curl -s --max-time \${TIMEOUT:-600} -X POST http://127.0.0.1:${port} --data-binary @-\n`, {mode: 0o755});
   log(`ready on :${port}`);
-  const session = JSON.stringify({ name: sessionName, pid: process.pid, port, dir: sessionDir });
-  process.stdout.write('SESSION:' + session + '\n');
-  process.stderr.write('SESSION:' + session + '\n');
 });
 
-const cleanup = () => { try { fs.unlinkSync(portFile); } catch {} try { fs.unlinkSync(execScript); } catch {} };
+// Don't clean up port/exec files — they live in /tmp and serve as a
+// tombstone so that run-steps.sh / daemon.mjs can detect a dead daemon
+// via a failed curl rather than a missing file (avoids start-up races).
 app.on('close', () => { log('electron closed — daemon stays alive for debugging'); });
-process.on('exit', cleanup);
-process.on('SIGTERM', () => { cleanup(); app.close().catch(() => {}); process.exit(0); });
-process.on('SIGINT', () => { cleanup(); app.close().catch(() => {}); process.exit(0); });
+process.on('SIGTERM', () => { app.close().catch(() => {}); process.exit(0); });
+process.on('SIGINT', () => { app.close().catch(() => {}); process.exit(0); });

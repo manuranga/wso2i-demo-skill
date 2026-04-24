@@ -8,7 +8,7 @@ All helpers are auto-loaded on daemon startup and hot-reload on file change.
 |----------|------|-------------|
 | **Project & service** | | |
 | `createProjectAndIntegration(baseName)` | `create-project-and-integration.js` | Skips sign-in, creates project+integration, navigates into integration overview. Returns `{integrationName, projectName}`. |
-| `createHttpServiceWithPostResource(path, responseCodes)` | `create-http-service-with-post-resource.js` | From integration overview: adds HTTP service (base `/`), adds POST resource. Lands in flow editor. |
+| `createHttpServiceWithResource(method, path, responseCodes)` | `create-http-service-with-resource.js` | From integration overview: adds HTTP service (base `/`), adds resource with given HTTP method (e.g. `"GET"`, `"POST"`). Lands in flow editor. |
 | **Resource configuration** | | |
 | `configureResource(opts)` | `resource-config.js` | One-shot resource config. `opts`: `{queryParams: string[], payloadType: string, headers: string[]}`. Opens Configure, applies all, saves and closes. |
 | `importPayloadFromJson(jsonString)` | `import-payload-from-json.js` | Opens resource Configure, imports JSON sample as payload type, saves and closes. |

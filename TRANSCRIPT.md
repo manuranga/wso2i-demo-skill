@@ -1,6 +1,7 @@
 # Creating Transcripts from Steps
 
 Transcripts convert test steps into narrated tutorials. They use the same daemon and helpers — no separate daemon needed.
+**MUST NOT** create the transcript until you thoroughly test the steps.
 
 ## How it works
 

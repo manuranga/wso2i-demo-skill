@@ -6,8 +6,8 @@ description: create demo videos for WSO2 integrator
 # WSO2 Integrator Demo Creation
 
 Your task is to create video tutorials to sell WSO2 Integrator.
-1. Figure out how to implement the scenario using the Playwright Daemon
-2. Write the transcript, play the transcript in local mode, play in gemini mode, record the transcript
+1. Figure out how to implement the scenario using the Playwright Daemon. Create files in <cwd>
+2. Write the transcript, play the transcript in local mode, play in gemini mode, record the transcript to produce the video
 
 ## WSO2 Integrator
 
@@ -22,11 +22,10 @@ Your task is to create video tutorials to sell WSO2 Integrator.
 ## Named Daemons
 
 ```bash
-# Start a named daemon
 node scripts/daemon.mjs <name> $(node scripts/guess-wso2-integrator-path.js)
 ```
 
-Creates `/tmp/wso2i-<name>/` with `daemon.log`, `daemon.port`, `exec.sh`, `user-data/`.
+Creates `/tmp/wso2i-<name>/` with `daemon.log`, `daemon.pid`, `daemon.port`, `exec.sh`, `user-data/`.
 
 ## Controlling the UI
 
@@ -38,26 +37,19 @@ Pipe JS into the session's `exec.sh`:
 EOF
 ```
 
+### Playwright JS
+Write Playwirte JS, use already written helper functions when ever possible. **Read** @scripts/helpers/index.md
+
 ### Multi-step Scripts
 
 First try to do the scenario manually using the bash tool. Once you have a good overall idea, start creating step files.
 Split the scenario into `01_xxx.step.js`, `02_xxx.step.js`, etc. Run all steps on a named daemon:
 
 ```bash
-bash scripts/run-steps.sh s3-demo examples/image-to-s3/steps
-```
-
-To re-run a range (only works if UI state matches):
-```bash
-bash scripts/run-steps.sh s3-demo examples/image-to-s3/steps 03 05
-```
-
-Or pipe directly:
-```bash
 cat steps/*.step.js | /tmp/wso2i-s3-demo/exec.sh
-```
 
-See examples/image-to-s3/steps
+cat steps/0[3-5]*.step.js | /tmp/wso2i-s3-demo/exec.sh
+```
 
 ## Critical Rules
 

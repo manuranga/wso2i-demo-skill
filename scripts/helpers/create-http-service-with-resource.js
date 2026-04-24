@@ -1,4 +1,4 @@
-globalThis.createHttpServiceWithPostResource = async (path, responseCodes = []) => {
+globalThis.createHttpServiceWithResource = async (method, path, responseCodes = []) => {
   // From integration overview. Ends in flow editor for the new resource.
   await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Add Artifact'}));
   await waitForGuest();
@@ -12,7 +12,7 @@ globalThis.createHttpServiceWithPostResource = async (path, responseCodes = []) 
 
   await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Add Resource'}));
   await waitForGuest();
-  await guestFrame.getByText('POST', {exact: true}).evaluate(el => el.click());
+  await guestFrame.getByText(method, {exact: true}).evaluate(el => el.click());
   await waitForGuest();
   await waitForText('Resource Path');
   await guestFill(guestFrame.getByRole('textbox', {name: /Resource Path/i}), path);
