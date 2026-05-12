@@ -22,7 +22,6 @@ globalThis.fillNodeForm = async (fields) => {
   }
 
   // 2. Fill all CMs by label (expression fields first, then text fields).
-  //    Re-query CM map after each fill because toggling may shift indices.
   const exprLabels = labels.filter(l => typeof fields[l] === 'object');
   const textLabels = labels.filter(l => typeof fields[l] === 'string');
 
@@ -42,22 +41,13 @@ globalThis.fillNodeForm = async (fields) => {
     await closeHelperPanel();
   }
 
-  // 3. Blur all CMs, save, wait for add-buttons to reappear (form fully closed).
-  await blurAllCM();
-  await saveNodeForm();
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    const btns = await listAddButtons().catch(() => []);
-    if (btns.length > 0) return;
-    await window.waitForTimeout(300);
-  }
+  // 3. Save and close.
+  await saveAndCloseNodeForm();
 };
 
 // --- internals ---
 
-// Toggle a field to Expression mode using guestClick on the Expression toggle.
 globalThis._toggleFieldToExpression = async (label) => {
-  // Find which nth "Expression" toggle corresponds to this label by Y proximity.
   const idx = await guestFrame.evaluate((label) => {
     const allEls = [...document.querySelectorAll('*')];
     const labelEl = allEls.find(el =>
@@ -81,7 +71,6 @@ globalThis._toggleFieldToExpression = async (label) => {
   }
 };
 
-// Map field labels to CM editor index by Y-coordinate proximity.
 globalThis._getCMMap = async (labels) => {
   return guestFrame.evaluate((labels) => {
     const cms = [...document.querySelectorAll('.cm-content')];

@@ -46,6 +46,14 @@ globalThis.closeNodeForm = async () => {
   }
 };
 
+globalThis.closeSidePanel = async () => {
+  const closeBtn = guestFrame.locator('[data-testid="close-panel-btn"]');
+  if (await closeBtn.isVisible().catch(() => false)) {
+    await closeBtn.evaluate(el => el.click());
+    await window.waitForTimeout(300);
+  }
+};
+
 globalThis.ensureNodePanelOpen = async () => {
   const hasPanel = await guestFrame.getByText('Statement', {exact: true}).isVisible().catch(() => false);
   if (hasPanel) return;
@@ -68,6 +76,47 @@ globalThis.firstEmptyNodeButton = async () => {
   return btn;
 };
 
+// Scroll a canvas node into view so its surrounding link-add-buttons render.
+// Use instead of fitCanvasToScreen / zoomOutCanvas (which cause visible zoom in videos).
+globalThis.scrollNodeIntoView = async (textMatch) => {
+  await guestFrame.evaluate((match) => {
+    const node = [...document.querySelectorAll('.node[data-nodeid]')]
+      .find(n => n.textContent.includes(match));
+    node?.scrollIntoView({block: 'center'});
+  }, textMatch);
+  await window.waitForTimeout(500);
+};
+
+// Click the Save button on a node form. Uses dispatchEvent which is reliable
+// where guestClick (coordinate-based) silently misses.
+globalThis.clickSaveButton = async () => {
+  await guestFrame.locator('vscode-button').filter({hasText: 'Save'}).first()
+    .evaluate(el => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})));
+};
+
+// Save the currently-open node form. Clicks Save and waits for completion.
+globalThis.saveNodeForm = async () => {
+  await clickSaveButton();
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const saving = await guestFrame.getByText('Saving...').isVisible().catch(() => false);
+    const validating = await guestFrame.getByText('Validating...').isVisible().catch(() => false);
+    if (!saving && !validating) return;
+    await window.waitForTimeout(300);
+  }
+};
+
+// Save and wait for the form to fully close (add-buttons reappear).
+globalThis.saveAndCloseNodeForm = async () => {
+  await blurAllCM();
+  await window.waitForTimeout(300);
+  await saveNodeForm();
+  await window.waitForTimeout(1000);
+  await closeSidePanel();
+};
+
+// ---- Zoom helpers (discovery only — don't use in recordings) ----
+
 globalThis.fitCanvasToScreen = async () => {
   await waitForGuest();
   const fitSelectors = ['[data-testid="fit-to-screen-button"]', 'button.codicon-screen-full'];
@@ -84,6 +133,7 @@ globalThis.fitCanvasToScreen = async () => {
   await zoomOutCanvas(3);
 };
 
+// Don't use in recordings.
 globalThis.zoomOutCanvas = async (clicks = 3) => {
   await waitForGuest();
   const selectors = [
@@ -107,17 +157,5 @@ globalThis.zoomOutCanvas = async (clicks = 3) => {
       await window.keyboard.press(process.platform === 'darwin' ? 'Meta+-' : 'Control+-');
     }
     await window.waitForTimeout(200);
-  }
-};
-
-// Save the currently-open node form. Waits for save to complete.
-globalThis.saveNodeForm = async () => {
-  await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Save'}).first());
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    const saving = await guestFrame.getByText('Saving...').isVisible().catch(() => false);
-    const validating = await guestFrame.getByText('Validating...').isVisible().catch(() => false);
-    if (!saving && !validating) return;
-    await window.waitForTimeout(300);
   }
 };

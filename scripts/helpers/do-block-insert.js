@@ -1,10 +1,10 @@
 // Return the link-add-button ID that sits just before the Error Handler node —
 // i.e. the last insertion point INSIDE the do{} block.
 //
-// Pattern: buttons are sorted by SVG foreignObject y. The highest-y button is
-// always the one AFTER the Error Handler (outside the do block). The
-// second-highest is the slot immediately before the Error Handler (inside).
+// Scrolls the Error Handler into view first so the virtual canvas renders
+// all nearby link buttons (avoids the need to zoom).
 globalThis.getLastDoBlockButtonId = async () => {
+  await scrollNodeIntoView('Error Handler');
   const btns = await guestFrame.evaluate(() =>
     [...document.querySelectorAll('foreignObject')]
       .filter(fo => fo.querySelector('[data-testid*="link-add-button"]'))
@@ -20,7 +20,6 @@ globalThis.getLastDoBlockButtonId = async () => {
 };
 
 // Declare a variable inside the do{} block (at the end, before Error Handler).
-// Fills name via shadow DOM (bypasses readonly), expression via CM editor.
 globalThis.addDeclareVarInDoBlock = async (name, expr) => {
   const btnId = await getLastDoBlockButtonId();
   await clickLinkButton(btnId);
@@ -29,11 +28,9 @@ globalThis.addDeclareVarInDoBlock = async (name, expr) => {
   await window.waitForTimeout(500);
   await fillVariableName(name);
   await cmFill(expr);
-  await guestFrame.evaluate(() =>
-    document.querySelector('.cm-content')?.dispatchEvent(new Event('focusout', {bubbles: true}))
-  );
+  await blurAllCM();
   await window.waitForTimeout(200);
-  await guestFrame.locator('vscode-button').filter({hasText: 'Save'}).evaluate(el => el.click());
+  await saveNodeForm();
   await waitForText(name);
 };
 
@@ -44,7 +41,6 @@ globalThis.addReturnInDoBlock = async (expression) => {
 };
 
 // Delete a canvas node by its data-nodeid attribute.
-// Clicks the ⋮ (vscode-button[appearance="icon"]) and selects Delete.
 globalThis.deleteNodeById = async (nodeId) => {
   await guestFrame.evaluate((id) => {
     const node = document.querySelector(`.node[data-nodeid="${id}"]`);

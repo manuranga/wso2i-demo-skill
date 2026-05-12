@@ -22,8 +22,9 @@ globalThis.configureResource = async (opts = {}) => {
       match.click();
     }, opts.payloadType);
     await window.waitForTimeout(500);
-    // Inner Save (Define Payload panel)
-    await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Save'}).last());
+    // Inner Save (Define Payload panel) — overlay's Save is last in DOM
+    await guestFrame.locator('vscode-button').filter({hasText: 'Save'}).last()
+      .evaluate(el => el.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})));
     await window.waitForTimeout(1000);
   }
 
@@ -33,10 +34,8 @@ globalThis.configureResource = async (opts = {}) => {
       await window.waitForTimeout(500);
       await guestFill(guestFrame.getByRole('textbox', {name: /Name/}).first(), name);
       await window.waitForTimeout(300);
-      // Save the sub-form — first Save button is the sub-form's
-      await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Save'}).first());
-      // Wait for sub-form to close (query param name appears in summary)
-      await waitForText(`string ${name}`, 10000);
+      await clickSaveButton();
+      await waitForText(`string ${name}`, 20000);
     }
   }
 
@@ -46,13 +45,13 @@ globalThis.configureResource = async (opts = {}) => {
       await window.waitForTimeout(500);
       await guestFill(guestFrame.getByRole('textbox', {name: /Name/}).first(), name);
       await window.waitForTimeout(300);
-      await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Save'}).first());
+      await clickSaveButton();
       await window.waitForTimeout(1000);
     }
   }
 
   // Save overall resource config
-  await guestClick(guestFrame.locator('vscode-button').filter({hasText: 'Save'}).first());
+  await clickSaveButton();
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     const saving = await guestFrame.getByText('Saving...').isVisible().catch(() => false);

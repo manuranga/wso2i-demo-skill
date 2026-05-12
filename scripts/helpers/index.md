@@ -24,6 +24,7 @@ All helpers are auto-loaded on daemon startup and hot-reload on file change.
 | `writeConfigToml(integrationName, entries)` | `add-database-connection.js` | Writes Config.toml for configurable secrets (e.g. DB password). `entries`: `{key: value}`. |
 | **Nodes** | | |
 | `addConnectorOperationNode(buttonId, connectionName, operationName)` | `add-connector-operation.js` | Clicks add-button (or pass `null` if panel already open), selects connection + operation. Lands on operation config form. |
+| `addHttpGetCall(buttonId, connectionName, pathExpr, resultVar, targetType)` | `add-http-get-call.js` | Adds HTTP GET node. `pathExpr` is a Ballerina expression (Expression mode). Handles Target Type field (keyboard fill). Saves and closes. |
 | `addDatabaseOperationNode(buttonId, connectionName, operationText, opts)` | `add-database-operation.js` | Adds a typed DB operation (e.g. "Get rows from records table."). `opts`: `{resultVar, selectAllFields, fields}`. Handles extra-tab codegen recovery. |
 | `fillNodeForm(fields)` | `fill-node-form.js` | Fills and saves any node config form. `fields`: `{label: "text"}` or `{label: {expr: "balExpr"}}`. Handles Text/Expression toggle, CM indexing, helper panel, blur, save. |
 | `addHttpPostAndReturn(buttonId, connectionName, resultVar)` | `add-http-post-call-in-branch.js` | Adds HTTP POST + Return in one branch. |
@@ -51,11 +52,15 @@ All helpers are auto-loaded on daemon startup and hot-reload on file change.
 | `cmFill(text, index)` | `prelude.js` | Fills a CodeMirror editor by index. |
 | `vscodeFill(selector, text)` | `vscode-field-fill.js` | Fills vscode-text-field/area via shadow DOM. |
 | `fillVariableName(name)` | `vscode-field-fill.js` | Fills the Name field in Declare/Update Variable form. |
+| `clickSaveButton()` | `flow-interactions.js` | Clicks Save via dispatchEvent (reliable where guestClick misses). |
 | `saveNodeForm()` | `flow-interactions.js` | Clicks Save and waits for save/validation to complete. |
+| `saveAndCloseNodeForm()` | `flow-interactions.js` | Blurs CMs, saves, waits, closes side panel. Preferred over raw `saveNodeForm`. |
 | `closeHelperPanel()` | `flow-interactions.js` | Closes the autocomplete helper panel. |
 | `blurAllCM()` | `flow-interactions.js` | Blurs all CM editors (fires focusout). |
 | `dismissSidePanel()` | `flow-interactions.js` | Presses Escape to close side panels. |
 | `closeNodeForm()` | `flow-interactions.js` | Closes the currently-open node config form (X). |
+| `closeSidePanel()` | `flow-interactions.js` | Closes the side panel via `close-panel-btn` testid. |
+| `scrollNodeIntoView(textMatch)` | `flow-interactions.js` | Scrolls a canvas node matching text into view. Use instead of zoom for recordings. |
 | `ensureNodePanelOpen()` | `flow-interactions.js` | Opens node panel if not visible. |
 | **Inspection** | | |
 | `snapshot(filter)` | `prelude.js` | Aria snapshot of guest. Optional string/regex filter. |

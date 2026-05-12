@@ -130,7 +130,7 @@ waitForEndpoint = async (url, timeout = 30000, opts = {}) => {
   const method = opts.method || 'GET'
   const headerArgs = Object.entries(opts.headers || {}).map(([k,v]) => `-H '${k}: ${v}'`).join(' ')
   const bodyArg = opts.bodyFile ? `--data-binary @${opts.bodyFile}` : opts.body ? `--data-raw '${opts.body.replace(/'/g, "'\\''")}'` : ''
-  const cmd = `curl -s -o /dev/stdout -w '\n%{http_code}' --max-time 2 -X ${method} ${headerArgs} ${bodyArg ? bodyArg + ' ' : ''}${url}`
+  const cmd = `curl -s -o /dev/stdout -w '\n%{http_code}' --max-time 2 -X ${method} ${headerArgs} ${bodyArg ? bodyArg + ' ' : ''}'${url}'`
   const deadline = Date.now() + timeout
   while (Date.now() < deadline) {
     try {
