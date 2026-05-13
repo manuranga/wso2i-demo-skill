@@ -1,6 +1,6 @@
-// Fill a vscode-text-field or vscode-text-area whose shadow DOM input may be readonly.
-// Uses native value setter + React-compatible input/change events.
-// Works for both vscode-text-field (input) and vscode-text-area (textarea).
+// Fill a vscode-text-field or vscode-text-area via its shadow DOM.
+// selector: CSS selector string, or a DOM element reference
+// Uses native value setter + input/change events (React-compatible).
 globalThis.vscodeFill = async (selector, text) => {
   await guestFrame.evaluate(({selector, text}) => {
     const el = typeof selector === 'string'
@@ -19,7 +19,27 @@ globalThis.vscodeFill = async (selector, text) => {
   await window.waitForTimeout(150);
 };
 
-// Fill the Name field in a Declare/Update Variable form (always the first vscode-text-field).
+// Fill a vscode-text-field or vscode-text-area by its [name] attribute.
+// nth selects among matching fields. Also sets current-value, which WSO2 forms often require.
+globalThis.vscodeFillByName = async (nameAttr, text, nth = 0) => {
+  await guestFrame.evaluate(({nameAttr, text, nth}) => {
+    const els = document.querySelectorAll(`vscode-text-field[name="${nameAttr}"], vscode-text-area[name="${nameAttr}"]`);
+    const el = els[nth];
+    if (!el) throw new Error(`vscodeFillByName: [name="${nameAttr}"][${nth}] not found (${els.length} total)`);
+    el.setAttribute('current-value', text);
+    el.value = text;
+    const inner = el.shadowRoot?.querySelector('input') ?? el.shadowRoot?.querySelector('textarea');
+    if (!inner) throw new Error(`vscodeFillByName: no shadow input/textarea`);
+    inner.value = text;
+    for (const evt of ['input', 'change', 'keyup']) {
+      inner.dispatchEvent(new Event(evt, {bubbles: true}));
+      el.dispatchEvent(new Event(evt, {bubbles: true}));
+    }
+  }, {nameAttr, text, nth});
+  await window.waitForTimeout(200);
+};
+
+// Fill the Name field in a Declare/Update Variable form (first vscode-text-field).
 globalThis.fillVariableName = async (name) => {
   await vscodeFill('vscode-text-field', name);
 };

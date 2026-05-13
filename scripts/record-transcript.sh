@@ -84,7 +84,7 @@ sleep 2  # let recording stabilize
 # --- Run transcript ---
 echo "Playing transcript..."
 RESULT_FILE="/tmp/transcript-result.json"
-curl -sf --max-time 600 -X POST "http://127.0.0.1:$PORT" --data-binary @"$TRANSCRIPT" -o "$RESULT_FILE"
+curl -sf --max-time 1200 -X POST "http://127.0.0.1:$PORT" --data-binary @"$TRANSCRIPT" -o "$RESULT_FILE"
 # Result file may have console.log lines before the final JSON line
 RESULT=$(tail -1 "$RESULT_FILE")
 echo "$RESULT" | jq -r '.response // .' 2>/dev/null || echo "$RESULT"

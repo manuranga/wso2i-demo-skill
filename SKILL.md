@@ -55,5 +55,7 @@ cat steps/0[3-5]*.step.js | /tmp/wso2i-s3-demo/exec.sh
 
 - **Mimic a real customer** — Think like a real user, goal is not just get it done somehow. If a real is not capable of completing the scenario you shouldn't either.
 - **Throw away** - The projects we create are throwaway, just create as much as you like, start fresh if you are stuck.
+- **Don't edit code** - MUST NOT edit code via the files system or via the UI's source view.  It's OK to look at it for verification. If you need to verify some Ballerina code, create a bal new file in /tmp and run it using `bal run`.
+- **Mostly snapshots, rairly screenshots** - relay on 
 
 See [TRANSCRIPT.md](TRANSCRIPT.md) **after** you completed all the step files and ran them end-to-end couple of time to verify.

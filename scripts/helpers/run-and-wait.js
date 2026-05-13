@@ -24,19 +24,7 @@ globalThis.runAndWaitForEndpoint = async (url, timeout = 120000, opts = {}) => {
   throw new Error(`runAndWaitForEndpoint("${url}") timed out after ${timeout}ms`);
 };
 
-// Navigate from flow editor (or anywhere with breadcrumb) to integration overview.
+// Alias for backward compat — delegates to navigateToOverview (navigation.js).
 globalThis.navigateToIntegrationOverview = async (integrationName) => {
-  await waitForGuest();
-  const deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    const s = await snapshot().catch(() => '');
-    if (s.includes('Run') && s.includes('Overview')) return;
-
-    const link = guestFrame.getByText(integrationName).first();
-    await link.evaluate(el => el.click()).catch(() => {});
-    await window.waitForTimeout(3000);
-    guestFrame = null;
-    await waitForGuest(15000).catch(() => {});
-  }
-  throw new Error(`navigateToIntegrationOverview("${integrationName}") timed out`);
+  await navigateToOverview(integrationName);
 };

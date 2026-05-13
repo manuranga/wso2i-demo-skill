@@ -48,9 +48,11 @@ done
 echo "daemon '$NAME' on :$PORT" >&2
 
 FROM=${3:-01}; TO=${4:-99}
-FILES=$(ls "$STEPS_DIR"/*.step.js 2>/dev/null | while read -r p; do
+FILES=$(find "$STEPS_DIR" -maxdepth 1 -name '*.step.js' -print | sort | while read -r p; do
   n=$(basename "$p" | grep -o '^[0-9]*')
-  [ "$n" -ge "$FROM" ] 2>/dev/null && [ "$n" -le "$TO" ] 2>/dev/null && echo "$p"
+  if [ "$n" -ge "$FROM" ] 2>/dev/null && [ "$n" -le "$TO" ] 2>/dev/null; then
+    echo "$p"
+  fi
 done)
 [ -z "$FILES" ] && echo "no matching steps" && exit 1
 

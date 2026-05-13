@@ -46,12 +46,17 @@ log('window ready');
 const ensureWindow = async () => {
   try { await window.evaluate(() => true); return; } catch {}
   log('window stale, re-acquiring...');
-  const windows = app.windows();
-  if (windows.length > 0) {
-    window = windows[0];
-  } else {
-    window = await app.waitForEvent('window', { timeout: 30000 });
+  for (const candidate of app.windows()) {
+    try {
+      await candidate.evaluate(() => true);
+      window = candidate;
+      await window.waitForLoadState('domcontentloaded').catch(() => {});
+      ctx.window = window;
+      log('window re-acquired');
+      return;
+    } catch {}
   }
+  window = await app.waitForEvent('window', { timeout: 30000 });
   await window.waitForLoadState('domcontentloaded').catch(() => {});
   ctx.window = window;
   log('window re-acquired');

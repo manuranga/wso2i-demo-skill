@@ -85,6 +85,7 @@ globalThis.sayInit = () => {
   _sayLog = [];
   _sayLogFile = (process.env.TMPDIR || '/tmp') + '/saylog.jsonl';
   try { fs.writeFileSync(_sayLogFile, ''); } catch {}
+  try { globalThis.highlightInit?.(); } catch {}
 };
 
 globalThis.say = (text) => {

@@ -46,5 +46,5 @@ echo "Daemon ready on port $PORT (pid $DAEMON_PID)"
 echo "Playing $TRANSCRIPT ..."
 
 # Run transcript
-curl -sf --max-time 600 -X POST "http://127.0.0.1:$PORT" --data-binary @"$TRANSCRIPT"
+curl -sf --max-time 1200 -X POST "http://127.0.0.1:$PORT" --data-binary @"$TRANSCRIPT"
 echo
